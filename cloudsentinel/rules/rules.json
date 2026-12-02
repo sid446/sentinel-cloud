@@ -1,0 +1,182 @@
+[
+  {
+    "id": "CS-S3-001",
+    "title": "S3 bucket is publicly readable",
+    "severity": "critical",
+    "resource_type": "aws.s3.bucket",
+    "description": "Anyone on the internet can read objects in this bucket.",
+    "condition": { "field": "derived.is_public", "op": "truthy" },
+    "controls": ["AC-3", "AC-22"],
+    "remediation": "s3_block_public"
+  },
+  {
+    "id": "CS-S3-002",
+    "title": "Sensitive bucket does not use a KMS key",
+    "severity": "medium",
+    "resource_type": "aws.s3.bucket",
+    "description": "Restricted or confidential data should be encrypted with a key whose use can be controlled and audited.",
+    "condition": {
+      "all": [
+        { "field": "derived.holds_sensitive_data", "op": "truthy" },
+        { "field": "config.encryption", "op": "ne", "value": "aws:kms" }
+      ]
+    },
+    "controls": ["SC-28", "SC-12"],
+    "remediation": "s3_encrypt"
+  },
+  {
+    "id": "CS-S3-003",
+    "title": "Bucket versioning is disabled",
+    "severity": "low",
+    "resource_type": "aws.s3.bucket",
+    "description": "Without versioning, deleted or overwritten objects cannot be recovered.",
+    "condition": { "field": "config.versioning", "op": "falsy" },
+    "controls": ["CP-9"],
+    "remediation": "s3_versioning"
+  },
+  {
+    "id": "CS-EC2-001",
+    "title": "Security group exposes admin or database ports to the internet",
+    "severity": "high",
+    "resource_type": "aws.ec2.security_group",
+    "description": "Management and database ports must not accept traffic from anywhere.",
+    "condition": { "field": "derived.exposed_sensitive_ports", "op": "truthy" },
+    "controls": ["SC-7", "AC-17"],
+    "remediation": "sg_close_sensitive"
+  },
+  {
+    "id": "CS-EC2-002",
+    "title": "Instance allows IMDSv1",
+    "severity": "high",
+    "resource_type": "aws.ec2.instance",
+    "description": "IMDSv1 lets a server-side request forgery flaw steal the instance role credentials.",
+    "condition": { "field": "config.imdsv2_required", "op": "falsy" },
+    "controls": ["AC-6", "CM-6"],
+    "remediation": "ec2_imdsv2"
+  },
+  {
+    "id": "CS-IAM-001",
+    "title": "Role has full administrator permissions",
+    "severity": "high",
+    "resource_type": "aws.iam.role",
+    "description": "A compromise of any workload using this role compromises the whole account.",
+    "condition": { "field": "derived.is_admin", "op": "truthy" },
+    "controls": ["AC-6"],
+    "remediation": "iam_least_privilege"
+  },
+  {
+    "id": "CS-IAM-002",
+    "title": "Role can be assumed from outside the account without a condition",
+    "severity": "critical",
+    "resource_type": "aws.iam.role",
+    "description": "Require sts:ExternalId or an organisation condition for third-party access.",
+    "condition": { "field": "derived.external_principals", "op": "truthy" },
+    "controls": ["AC-3", "AC-20"],
+    "remediation": "manual"
+  },
+  {
+    "id": "CS-IAM-003",
+    "title": "Console user has no MFA",
+    "severity": "high",
+    "resource_type": "aws.iam.user",
+    "description": "A leaked password is enough to sign in.",
+    "condition": {
+      "all": [
+        { "field": "config.console_access", "op": "truthy" },
+        { "field": "config.mfa_enabled", "op": "falsy" }
+      ]
+    },
+    "controls": ["IA-2"],
+    "remediation": "manual"
+  },
+  {
+    "id": "CS-IAM-004",
+    "title": "Access key older than 90 days",
+    "severity": "medium",
+    "resource_type": "aws.iam.user",
+    "description": "Long-lived keys should be rotated or replaced with temporary credentials.",
+    "condition": { "field": "derived.oldest_key_days", "op": "gt", "value": 90 },
+    "controls": ["IA-5"],
+    "remediation": "manual"
+  },
+  {
+    "id": "CS-RDS-001",
+    "title": "Database is publicly accessible",
+    "severity": "critical",
+    "resource_type": "aws.rds.instance",
+    "description": "The database has a public address and an internet-open security group.",
+    "condition": {
+      "all": [
+        { "field": "config.publicly_accessible", "op": "truthy" },
+        { "field": "derived.sg_open_to_internet", "op": "truthy" }
+      ]
+    },
+    "controls": ["SC-7"],
+    "remediation": "rds_private"
+  },
+  {
+    "id": "CS-RDS-002",
+    "title": "Database storage is not encrypted",
+    "severity": "high",
+    "resource_type": "aws.rds.instance",
+    "description": "Enabling encryption requires restoring from an encrypted snapshot copy.",
+    "condition": { "field": "config.storage_encrypted", "op": "falsy" },
+    "controls": ["SC-28"],
+    "remediation": "manual"
+  },
+  {
+    "id": "CS-RDS-003",
+    "title": "Database backup retention below 7 days",
+    "severity": "low",
+    "resource_type": "aws.rds.instance",
+    "description": "Short retention limits recovery from ransomware or operator error.",
+    "condition": { "field": "config.backup_retention_days", "op": "lt", "value": 7 },
+    "controls": ["CP-9"],
+    "remediation": "rds_backups"
+  },
+  {
+    "id": "CS-LMB-001",
+    "title": "Lambda function URL has no authentication",
+    "severity": "high",
+    "resource_type": "aws.lambda.function",
+    "description": "Anyone can invoke the function and act with its role.",
+    "condition": { "field": "config.url_auth_type", "op": "eq", "value": "NONE" },
+    "controls": ["AC-3", "AC-14"],
+    "remediation": "lambda_url_auth"
+  },
+  {
+    "id": "CS-LOG-001",
+    "title": "CloudTrail is not logging",
+    "severity": "critical",
+    "resource_type": "aws.cloudtrail.trail",
+    "description": "API activity is not being recorded.",
+    "condition": { "field": "config.is_logging", "op": "falsy" },
+    "controls": ["AU-2", "AU-12"],
+    "remediation": "trail_start"
+  },
+  {
+    "id": "CS-LOG-002",
+    "title": "CloudTrail is single-region or lacks log file validation",
+    "severity": "medium",
+    "resource_type": "aws.cloudtrail.trail",
+    "description": "Activity in other regions or tampered log files would go unnoticed.",
+    "condition": {
+      "any": [
+        { "field": "config.multi_region", "op": "falsy" },
+        { "field": "config.log_validation", "op": "falsy" }
+      ]
+    },
+    "controls": ["AU-9"],
+    "remediation": "trail_harden"
+  },
+  {
+    "id": "CS-SEC-001",
+    "title": "Secret rotation is disabled",
+    "severity": "medium",
+    "resource_type": "aws.secretsmanager.secret",
+    "description": "A leaked secret stays valid until someone changes it by hand.",
+    "condition": { "field": "config.rotation_enabled", "op": "falsy" },
+    "controls": ["IA-5"],
+    "remediation": "manual"
+  }
+]

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudsentinel"
+version = "1.0.0"
+description = "Cloud security posture, attack path and threat detection platform"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+aws = ["boto3"]
+dev = ["pytest"]
+
+[project.scripts]
+cloudsentinel = "cloudsentinel.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["cloudsentinel*"]
+
+[tool.setuptools.package-data]
+cloudsentinel = ["rules/*.json", "web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

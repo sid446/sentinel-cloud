@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudSentinel</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CloudSentinel</h1>
+      <p id="meta">Loading…</p>
+    </div>
+    <button id="rescan" type="button">Rescan</button>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <main>
+    <section id="stats" class="stats" aria-label="Summary"></section>
+
+    <section>
+      <h2>Attack paths</h2>
+      <ul id="paths" class="paths"></ul>
+    </section>
+
+    <section>
+      <h2>Fix first</h2>
+      <ol id="fixes" class="fixes"></ol>
+    </section>
+
+    <section>
+      <h2>Threat alerts</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Severity</th><th>Time (UTC)</th><th>Alert</th><th>Actor</th><th>ATT&amp;CK</th></tr></thead>
+        <tbody id="alerts"></tbody>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>Findings</h2>
+      <label>Severity
+        <select id="filter">
+          <option value="">All</option>
+          <option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+        </select>
+      </label>
+      <div class="scroll"><table>
+        <thead><tr><th>Risk</th><th>Severity</th><th>Resource</th><th>Finding</th><th>NIST 800-53</th></tr></thead>
+        <tbody id="findings"></tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>

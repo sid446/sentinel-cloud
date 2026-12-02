@@ -1,0 +1,130 @@
+{
+  "account_id": "111122223333",
+  "resources": [
+    {
+      "id": "arn:aws:ec2:us-east-1:111122223333:security-group/sg-0web", "type": "aws.ec2.security_group", "name": "web-sg", "region": "us-east-1",
+      "config": { "ingress": [
+        { "protocol": "tcp", "from_port": 443, "to_port": 443, "cidr": "0.0.0.0/0" },
+        { "protocol": "tcp", "from_port": 22, "to_port": 22, "cidr": "0.0.0.0/0" }
+      ] }
+    },
+    {
+      "id": "arn:aws:ec2:us-east-1:111122223333:security-group/sg-0db", "type": "aws.ec2.security_group", "name": "db-sg", "region": "us-east-1",
+      "config": { "ingress": [
+        { "protocol": "tcp", "from_port": 5432, "to_port": 5432, "source_group": "arn:aws:ec2:us-east-1:111122223333:security-group/sg-0web" }
+      ] }
+    },
+    {
+      "id": "arn:aws:ec2:us-east-1:111122223333:security-group/sg-0open", "type": "aws.ec2.security_group", "name": "analytics-open-sg", "region": "us-east-1",
+      "config": { "ingress": [
+        { "protocol": "tcp", "from_port": 5432, "to_port": 5432, "cidr": "0.0.0.0/0" }
+      ] }
+    },
+    {
+      "id": "arn:aws:ec2:us-east-1:111122223333:instance/i-0web01", "type": "aws.ec2.instance", "name": "web-server", "region": "us-east-1",
+      "config": {
+        "public_ip": "198.51.100.10",
+        "security_groups": ["arn:aws:ec2:us-east-1:111122223333:security-group/sg-0web"],
+        "role": "arn:aws:iam::111122223333:role/app-server-role",
+        "imdsv2_required": false
+      }
+    },
+    {
+      "id": "arn:aws:lambda:us-east-1:111122223333:function:report-export", "type": "aws.lambda.function", "name": "report-export", "region": "us-east-1",
+      "config": { "url_auth_type": "NONE", "role": "arn:aws:iam::111122223333:role/report-role" }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:role/app-server-role", "type": "aws.iam.role", "name": "app-server-role",
+      "config": {
+        "trust_policy": { "Statement": [ { "Effect": "Allow", "Principal": { "Service": "ec2.amazonaws.com" }, "Action": "sts:AssumeRole" } ] },
+        "policies": [ { "Statement": [
+          { "Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::acme-customer-data/*" },
+          { "Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-*" },
+          { "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::111122223333:role/deploy-role" }
+        ] } ]
+      }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:role/deploy-role", "type": "aws.iam.role", "name": "deploy-role",
+      "config": {
+        "trust_policy": { "Statement": [ { "Effect": "Allow", "Principal": { "AWS": "arn:aws:iam::111122223333:root" }, "Action": "sts:AssumeRole" } ] },
+        "policies": [ { "Statement": [
+          { "Effect": "Allow", "Action": "lambda:CreateFunction", "Resource": "*" },
+          { "Effect": "Allow", "Action": "iam:PassRole", "Resource": "arn:aws:iam::111122223333:role/ops-admin-role" }
+        ] } ]
+      }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:role/ops-admin-role", "type": "aws.iam.role", "name": "ops-admin-role",
+      "config": {
+        "trust_policy": { "Statement": [ { "Effect": "Allow", "Principal": { "Service": "lambda.amazonaws.com" }, "Action": "sts:AssumeRole" } ] },
+        "policies": [ { "Statement": [ { "Effect": "Allow", "Action": "*", "Resource": "*" } ] } ]
+      }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:role/report-role", "type": "aws.iam.role", "name": "report-role",
+      "config": {
+        "trust_policy": { "Statement": [ { "Effect": "Allow", "Principal": { "Service": "lambda.amazonaws.com" }, "Action": "sts:AssumeRole" } ] },
+        "policies": [ { "Statement": [ { "Effect": "Allow", "Action": "s3:Get*", "Resource": "arn:aws:s3:::acme-finance-reports/*" } ] } ]
+      }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:role/vendor-audit-role", "type": "aws.iam.role", "name": "vendor-audit-role",
+      "config": {
+        "trust_policy": { "Statement": [ { "Effect": "Allow", "Principal": { "AWS": "arn:aws:iam::999988887777:root" }, "Action": "sts:AssumeRole" } ] },
+        "policies": [ { "Statement": [ { "Effect": "Allow", "Action": "ec2:Describe*", "Resource": "*" } ] } ]
+      }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:user/analyst", "type": "aws.iam.user", "name": "analyst",
+      "config": { "console_access": true, "mfa_enabled": false, "access_keys": [], "policies": [] }
+    },
+    {
+      "id": "arn:aws:iam::111122223333:user/ci-bot", "type": "aws.iam.user", "name": "ci-bot",
+      "config": { "console_access": false, "mfa_enabled": false, "access_keys": [ { "age_days": 412, "active": true } ], "policies": [] }
+    },
+    {
+      "id": "arn:aws:s3:::acme-customer-data", "type": "aws.s3.bucket", "name": "acme-customer-data",
+      "config": { "public_access_block": true, "policy": null, "encryption": "AES256", "versioning": false },
+      "tags": { "data_classification": "restricted" }
+    },
+    {
+      "id": "arn:aws:s3:::acme-finance-reports", "type": "aws.s3.bucket", "name": "acme-finance-reports",
+      "config": { "public_access_block": true, "policy": null, "encryption": "aws:kms", "versioning": true },
+      "tags": { "data_classification": "confidential" }
+    },
+    {
+      "id": "arn:aws:s3:::acme-legacy-exports", "type": "aws.s3.bucket", "name": "acme-legacy-exports",
+      "config": {
+        "public_access_block": false,
+        "policy": { "Statement": [ { "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::acme-legacy-exports/*" } ] },
+        "encryption": "AES256", "versioning": false
+      },
+      "tags": { "data_classification": "confidential" }
+    },
+    {
+      "id": "arn:aws:s3:::acme-archive", "type": "aws.s3.bucket", "name": "acme-archive",
+      "config": { "encryption": "AES256", "versioning": true }
+    },
+    {
+      "id": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-main", "type": "aws.secretsmanager.secret", "name": "prod/db-main", "region": "us-east-1",
+      "config": { "rotation_enabled": false, "grants_access_to": "arn:aws:rds:us-east-1:111122223333:db:customers-db" },
+      "tags": { "data_classification": "restricted" }
+    },
+    {
+      "id": "arn:aws:rds:us-east-1:111122223333:db:customers-db", "type": "aws.rds.instance", "name": "customers-db", "region": "us-east-1",
+      "config": { "publicly_accessible": false, "storage_encrypted": true, "backup_retention_days": 14, "port": 5432,
+        "security_groups": ["arn:aws:ec2:us-east-1:111122223333:security-group/sg-0db"] },
+      "tags": { "data_classification": "restricted" }
+    },
+    {
+      "id": "arn:aws:rds:us-east-1:111122223333:db:analytics-db", "type": "aws.rds.instance", "name": "analytics-db", "region": "us-east-1",
+      "config": { "publicly_accessible": true, "storage_encrypted": false, "backup_retention_days": 1, "port": 5432,
+        "security_groups": ["arn:aws:ec2:us-east-1:111122223333:security-group/sg-0open"] }
+    },
+    {
+      "id": "arn:aws:cloudtrail:us-east-1:111122223333:trail/main-trail", "type": "aws.cloudtrail.trail", "name": "main-trail", "region": "us-east-1",
+      "config": { "is_logging": true, "multi_region": false, "log_validation": false }
+    }
+  ]
+}
